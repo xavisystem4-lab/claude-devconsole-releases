@@ -1,0 +1,23 @@
+# Publica un GitHub Release con el instalador cuando se sube una etiqueta vX.Y.Z.
+# El botón "Actualizar versión" de SoftGala DevConsole lee el último release de este repo.
+name: publicar-version
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          f="installers/ClaudeDevConsole-Setup-$v.exe"
+          test -f "$f" || { echo "No existe $f"; exit 1; }
+          notes="SoftGala DevConsole v$v. Desarrollado por SoftGala."
+          [ -f "notas/$v.md" ] && notes="$(cat notas/$v.md)"
+          gh release create "$GITHUB_REF_NAME" "$f" --title "SoftGala DevConsole v$v" --notes "$notes" --latest

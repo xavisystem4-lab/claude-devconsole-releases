@@ -4,7 +4,7 @@ name: publicar-version
 on:
   push:
     branches: [main]
-    paths: ['version.txt']
+    paths: ['version.txt', '.github/workflows/publish.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,12 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /version.txt
+            /notas/
+          sparse-checkout-cone-mode: false
       - name: Crear release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="$(tr -d ' \r\n' < version.txt)"
           f="installers/ClaudeDevConsole-Setup-$v.exe"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v ya estaba publicada"; exit 0; fi
+          git sparse-checkout add "/release-parts/$v/" "/$f"
           if [ ! -f "$f" ] && [ -d "release-parts/$v" ]; then
             mkdir -p installers
             cat "release-parts/$v"/part-* > "$f"

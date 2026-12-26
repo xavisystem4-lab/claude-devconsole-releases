@@ -19,6 +19,11 @@ jobs:
         run: |
           v="$(tr -d ' \r\n' < version.txt)"
           f="installers/ClaudeDevConsole-Setup-$v.exe"
+          if [ ! -f "$f" ] && [ -d "release-parts/$v" ]; then
+            mkdir -p installers
+            cat "release-parts/$v"/part-* > "$f"
+            echo "$(cat "release-parts/$v/sha256.txt")  $f" | sha256sum -c -
+          fi
           test -f "$f" || { echo "No existe $f"; exit 1; }
           if gh release view "v$v" >/dev/null 2>&1; then echo "v$v ya estaba publicada"; exit 0; fi
           notes="SoftGala DevConsole v$v. Desarrollado por SoftGala."
